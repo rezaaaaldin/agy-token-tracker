@@ -1,0 +1,12 @@
+{
+  "name": "token-tracker",
+  "displayName": "Token Tracker",
+  "version": "2.1.0",
+  "description": "Live Antigravity quota, token usage analytics, prompt-cache savings radar, session context inspector, and rule-based waste insights.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Token Tracker to view live Antigravity quota, reset countdowns, and today's usage",
+    "Show my 7-day token and API-equivalent value breakdown by model",
+    "Check potential token waste and cold-cache drops across recent sessions"
+  ]
+}

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Token Tracker | Antigravity</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="top-header">
+        <div class="top-bar">
+          <div class="title-group">
+            <h1 class="plugin-title">Token Tracker</h1>
+            <span id="period-caption" class="period-caption">Today</span>
+          </div>
+          <div class="top-actions">
+            <button type="button" id="btn-export" class="tool-btn" aria-label="Copy CSV report">CSV</button>
+            <button type="button" id="btn-refresh" class="icon-btn" aria-label="Refresh usage data">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.2 2.8v2.6h-2.6"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="period-pills" role="group" aria-label="Time period">
+            <button type="button" class="pill active" data-period="today" aria-pressed="true">Today</button>
+            <button type="button" class="pill" data-period="week" aria-pressed="false">7D</button>
+            <button type="button" class="pill" data-period="month" aria-pressed="false">30D</button>
+            <button type="button" class="pill" data-period="all" aria-pressed="false">All</button>
+          </div>
+
+          <div class="select-row">
+            <label for="date-input" class="visually-hidden">Specific date</label>
+            <input id="date-input" type="date" class="compact-input" aria-label="Specific date" />
+
+            <label for="model-select" class="visually-hidden">Model filter</label>
+            <select id="model-select" class="compact-select" aria-label="Model filter">
+              <option value="all">All models</option>
+            </select>
+
+            <label for="surface-select" class="visually-hidden">Surface filter</label>
+            <select id="surface-select" class="compact-select" aria-label="Surface filter">
+              <option value="all">All surfaces</option>
+              <option value="antigravity">App</option>
+              <option value="ide">IDE</option>
+              <option value="cli">CLI</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="nav-tabs" role="tablist" aria-label="Dashboard sections">
+          <button
+            type="button"
+            id="tab-overview"
+            class="nav-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-overview"
+            data-tab="overview"
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            id="tab-breakdown"
+            class="nav-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-breakdown"
+            data-tab="breakdown"
+            tabindex="-1"
+          >
+            Breakdown
+          </button>
+          <button
+            type="button"
+            id="tab-insights"
+            class="nav-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-insights"
+            data-tab="insights"
+            tabindex="-1"
+          >
+            Insights
+            <span id="insights-badge" class="tab-badge" hidden>0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="scroll-body">
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <section id="panel-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview">
+          <!-- Live Antigravity Subscription Quota -->
+          <section id="quota-card" class="card">
+            <div class="card-head">
+              <h2 class="card-title">
+                Antigravity Quota
+                <span class="prov-tag">Official</span>
+              </h2>
+              <div class="quota-actions">
+                <span id="quota-synced" class="card-sub"></span>
+                <button
+                  type="button"
+                  id="btn-refresh-quota"
+                  class="icon-btn icon-btn-sm"
+                  aria-label="Refresh Antigravity quota"
+                  title="Sync live quota now"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.2 2.8v2.6h-2.6"
+                      stroke="currentColor"
+                      stroke-width="1.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="quota-groups" class="quota-groups"></div>
+            <button type="button" id="btn-toggle-untouched" class="quiet-link quota-toggle" hidden></button>
+            <p id="quota-empty" class="empty-hint" hidden></p>
+          </section>
+
+          <div class="kpi-grid" role="group" aria-label="Usage summary">
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Requests</span>
+                <span class="prov-tag">Reported</span>
+              </div>
+              <div id="kpi-requests" class="kpi-value">0</div>
+              <div id="kpi-sessions" class="kpi-sub">0 sessions</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Input</span>
+                <span class="prov-tag">Reported</span>
+              </div>
+              <div id="kpi-input" class="kpi-value">0</div>
+              <div id="kpi-cache" class="kpi-sub">Cache 0 (0%)</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Output</span>
+                <span class="prov-tag">Reported</span>
+              </div>
+              <div id="kpi-output" class="kpi-value">0</div>
+              <div id="kpi-total" class="kpi-sub">Total 0</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">API-Eq Value</span>
+                <span class="prov-tag">Calculated</span>
+              </div>
+              <div id="kpi-cost" class="kpi-value">$0.00</div>
+              <div id="kpi-saved" class="kpi-sub is-good">Saved $0.00</div>
+            </article>
+          </div>
+
+          <!-- Prompt Cache Savings & Warmth Radar -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Prompt Cache Radar</h2>
+              <span id="warmth-pill" class="warmth-pill is-none">Idle</span>
+            </div>
+            <progress id="cache-bar" class="bar bar-emerald" max="100" value="0" aria-label="Cache hit rate"></progress>
+            <div class="stat-trio">
+              <div class="stat-item">
+                <span class="stat-label">Hit Rate</span>
+                <span id="radar-hit" class="stat-val">0%</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Saved (Calc)</span>
+                <span id="radar-saved" class="stat-val is-good">$0.00</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Cold Drops</span>
+                <span id="radar-cold" class="stat-val">0</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Daily Target & Monthly Run-Rate Forecast -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Daily Target &amp; Forecast</h2>
+              <button type="button" id="btn-edit-target" class="quiet-link" aria-expanded="false">Edit target</button>
+            </div>
+
+            <div id="target-view">
+              <div class="target-row">
+                <span id="target-summary" class="target-text">Today: $0.00 / $5.00</span>
+                <span id="target-pct" class="target-pct">0%</span>
+              </div>
+              <progress id="target-bar" class="bar bar-emerald" max="100" value="0" aria-label="Daily target usage"></progress>
+            </div>
+
+            <div id="target-editor" class="target-editor" hidden>
+              <div class="preset-row">
+                <button type="button" class="tool-btn preset-btn" data-budget="2">$2</button>
+                <button type="button" class="tool-btn preset-btn" data-budget="5">$5</button>
+                <button type="button" class="tool-btn preset-btn" data-budget="10">$10</button>
+                <button type="button" class="tool-btn preset-btn" data-budget="25">$25</button>
+                <label for="custom-budget" class="visually-hidden">Custom daily USD target</label>
+                <input id="custom-budget" type="number" min="0.5" max="10000" step="0.5" class="compact-input budget-input" />
+                <button type="button" id="btn-save-budget" class="tool-btn">Save</button>
+                <button type="button" id="btn-toggle-budget" class="tool-btn">Disable</button>
+              </div>
+            </div>
+
+            <div class="forecast-row">
+              <span class="forecast-label">30-Day Run-Rate <span class="prov-tag">Estimated</span></span>
+              <span id="forecast-val" class="forecast-val">Needs ≥2 active days</span>
+            </div>
+          </section>
+
+          <!-- Interactive Daily Trend Chart -->
+          <section id="chart-card" class="card" hidden>
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Daily Trend</h2>
+                <span id="chart-range" class="card-sub"></span>
+              </div>
+              <div class="mini-switch" role="group" aria-label="Chart metric">
+                <button type="button" id="chart-mode-tokens" class="mini-pill active" aria-pressed="true">Tokens</button>
+                <button type="button" id="chart-mode-cost" class="mini-pill" aria-pressed="false">Cost</button>
+              </div>
+            </div>
+            <div id="daily-chart" class="bar-chart"></div>
+            <div id="chart-legend" class="chart-legend">
+              <span><i class="swatch sw-cache"></i>Cache Read</span>
+              <span><i class="swatch sw-input"></i>Fresh Input</span>
+              <span><i class="swatch sw-output"></i>Output</span>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 2: BREAKDOWN (Models, Projects & Sessions) -->
+        <section id="panel-breakdown" class="tab-panel" role="tabpanel" aria-labelledby="tab-breakdown" hidden>
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">By Model</h2>
+              <span id="model-count" class="card-sub">0 models</span>
+            </div>
+            <ul id="model-list" class="breakdown-list" role="list"></ul>
+            <p id="model-empty" class="empty-hint" hidden>No model usage recorded for this filter.</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">By Project <span class="prov-tag">Inferred</span></h2>
+              <span id="project-count" class="card-sub">0 projects</span>
+            </div>
+            <ul id="project-list" class="breakdown-list" role="list"></ul>
+            <p id="project-empty" class="empty-hint" hidden>No workspace paths detected yet.</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Sessions &amp; Multi-Agent Attribution</h2>
+              <span id="session-count" class="card-sub">0 sessions</span>
+            </div>
+            <ul id="session-list" class="breakdown-list" role="list"></ul>
+            <p id="session-empty" class="empty-hint" hidden>No sessions recorded for this filter.</p>
+          </section>
+        </section>
+
+        <!-- TAB 3: INSIGHTS (Potential Waste & Provenance) -->
+        <section id="panel-insights" class="tab-panel" role="tabpanel" aria-labelledby="tab-insights" hidden>
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Potential Waste Radar</h2>
+              <span class="prov-tag">Rule-Based · 0 AI Calls</span>
+            </div>
+            <ul id="insights-list" class="insights-list" role="list"></ul>
+            <p id="insights-empty" class="empty-hint" hidden>
+              No notable waste signals detected for this filter — prompt cache and tool efficiency look healthy.
+            </p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Data Provenance &amp; Privacy</h2>
+              <span id="pricing-badge" class="prov-tag">v2026-12</span>
+            </div>
+            <ul class="prov-list" role="list">
+              <li><strong>Official:</strong> Live subscription quota &amp; reset times from <code>agy usage --json</code> (3-minute polite cache).</li>
+              <li><strong>Reported:</strong> Input, Cache Read, Output tokens, and Requests directly from local <code>transcript.jsonl</code>.</li>
+              <li><strong>Calculated:</strong> API-equivalent USD value &amp; cache savings from versioned rate card (override at <code>~/.gemini/token-tracker-pricing.json</code>).</li>
+              <li><strong>Inferred / Estimated:</strong> Project names (from touched paths) and 30-day run-rate forecast.</li>
+              <li><strong>Unavailable:</strong> Cache write and standalone reasoning tokens are not exposed separately by Antigravity logs.</li>
+              <li><strong>Privacy:</strong> 100% local metadata only — no prompt text or source code is stored or transmitted.</li>
+            </ul>
+          </section>
+        </section>
+      </main>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <!-- Native Modal Session Context Inspector -->
+    <dialog id="inspector-dialog" closedby="any" aria-labelledby="inspector-title">
+      <div class="dialog-shell">
+        <div class="dialog-header">
+          <div class="dialog-title-wrap">
+            <h1 id="inspector-title" class="dialog-title">Session Inspector</h1>
+            <span id="inspector-meta" class="dialog-sub"></span>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="tool-btn" autofocus>Close</button>
+          </form>
+        </div>
+
+        <div class="dialog-body">
+          <div id="inspector-kpis" class="inspector-kpis"></div>
+
+          <section class="inspector-section">
+            <div class="card-head">
+              <h2 class="card-title">Context Growth Curve</h2>
+              <span id="inspector-compactions" class="card-sub"></span>
+            </div>
+            <div id="context-curve" class="curve-wrap"></div>
+          </section>
+
+          <section class="inspector-section">
+            <div class="card-head">
+              <h2 class="card-title">Turn History</h2>
+              <span id="inspector-turn-count" class="card-sub"></span>
+            </div>
+            <ul id="inspector-turns" class="turn-list" role="list"></ul>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
